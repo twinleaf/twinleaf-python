@@ -118,10 +118,7 @@ class Device(_twinleaf._Device):
             rpc = self._registry.find(full_path)
             attr_name = "_rpc" if child_name == "rpc" else child_name
 
-            if rpc is not None:
-                child = _Rpc(rpc, self)
-            else:
-                child = _RpcSurvey(attr_name)
+            child = _Rpc(rpc, self) if rpc is not None else _RpcSurvey(attr_name)
             setattr(parent, attr_name, child)
             self._instantiate_rpcs_recursive(child, full_path)
 
@@ -180,10 +177,11 @@ class Device(_twinleaf._Device):
                 f"{dev_meta['name']} ({dev_meta['serial_number']}) [{dev_meta['firmware_hash']}]"
             )
 
-        streams_flattened = []
-        for stream, value in metadata["streams"].items():
-            for column_name in value["columns"].keys():
-                streams_flattened.append(stream + "." + column_name)
+        streams_flattened = [
+            stream + "." + column_name
+            for stream, value in metadata["streams"].items()
+            for column_name in value["columns"]
+        ]
 
         # All samples
         self.samples = _SamplesDict(self, "samples", stream="", columns=[])
@@ -266,12 +264,15 @@ class _RpcNode:
     def _survey(self) -> dict[str, _rpc_type]:
         """Recursively collect all readable RPC values in this subtree"""
         results = {}
-        for name, attr in self.__dict__.items():
+        for attr in self.__dict__.values():
             if isinstance(attr, _RpcNode):
                 # Check if it's an RPC that should be read
-                if isinstance(attr, _Rpc):
-                    if attr._readable and attr._type not in {None, bytes}:
-                        results[attr.__name__] = attr._call()
+                if (
+                    isinstance(attr, _Rpc)
+                    and attr._readable
+                    and attr._type not in {None, bytes}
+                ):
+                    results[attr.__name__] = attr._call()
 
                 # Recursively survey children (works for both Rpc and Survey)
                 results |= attr._survey()

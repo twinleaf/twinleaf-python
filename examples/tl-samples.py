@@ -9,7 +9,7 @@ samples_list_getter = dev.samples.imu.imu.accel  # Wildcard samples
 # samples_list_getter = dev.samples.imu.imu.accel.x # Specific column
 
 samples_dict = samples_dict_getter(n=10)
-for _id, stream in samples_dict.items():
+for stream in samples_dict.values():
     for column, values in stream.items():
         print(f"{column}: {values}")
     print()

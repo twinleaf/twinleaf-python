@@ -260,7 +260,7 @@ impl State {
         let ring = self
             .rings
             .entry(path)
-            .or_insert_with(|| Ring::new(route.clone(), &stream));
+            .or_insert_with(|| Ring::new(route, &stream));
 
         let meta = batch.metadata();
         let timebase = Timebase::of(meta);
@@ -303,17 +303,17 @@ impl State {
         ring.timebase = Some(timebase);
         ring.rate_hz = meta.rate_hz();
 
-        if let Some(loss) = batch.boundary().and_then(|boundary| boundary.loss.as_ref()) {
-            if let Some(&after) = ring.time.last() {
-                ring.gaps.push_back(Gap {
-                    id: self.next_gap,
-                    after,
-                    before: first_time,
-                    samples: loss.samples,
-                    dropped_batches: loss.dropped_batches,
-                });
-                self.next_gap += 1;
-            }
+        if let Some(loss) = batch.boundary().and_then(|boundary| boundary.loss.as_ref())
+            && let Some(&after) = ring.time.last()
+        {
+            ring.gaps.push_back(Gap {
+                id: self.next_gap,
+                after,
+                before: first_time,
+                samples: loss.samples,
+                dropped_batches: loss.dropped_batches,
+            });
+            self.next_gap += 1;
         }
 
         for (row, &time) in times.iter().enumerate() {
@@ -403,10 +403,10 @@ impl PyAcquisition {
         let described = py.detach(|| {
             let mut rings = BTreeMap::new();
             for route in &routes {
-                if let Ok(meta) = tree.metadata(route.clone()) {
+                if let Ok(meta) = tree.metadata(*route) {
                     for (_, stream) in meta.streams() {
                         let name = stream.schema().stream().name().to_string();
-                        let mut ring = Ring::new(route.clone(), &name);
+                        let mut ring = Ring::new(*route, &name);
                         ring.describe(stream);
                         rings.insert(stream_path(route, &name), ring);
                     }

@@ -742,8 +742,7 @@ class Acquisition:
             host_offsets[timebase] = (
                 0.0 if timebase.epoch == "unix" else (min(offsets) if offsets else None)
             )
-            for info in members:
-                requests.append((info, start, end))
+            requests.extend((info, start, end) for info in members)
         # One call cuts every stream at the same moment. Each cut says what
         # its stream held then, which may be less than `groups` saw.
         cuts = self._acq._slices(

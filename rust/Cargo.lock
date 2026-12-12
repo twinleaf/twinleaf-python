@@ -855,9 +855,9 @@ dependencies = [
 
 [[package]]
 name = "twinleaf"
-version = "2.0.0"
+version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed308b47e17236ccc14cc04720b5e05dec6f73d4b1feee15d49c4ce4606e3898"
+checksum = "735498653ee2fdd02e2d18fb42f7fae4a0e0a791a4216aeb6bb8c8ef4ee739eb"
 dependencies = [
  "bytes",
  "crc",
@@ -895,9 +895,9 @@ dependencies = [
 
 [[package]]
 name = "twinleaf-proto"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4322faef5a2b44e679f5914a2578dc324dc3d9d48af05eeae73a2d957e6a9011"
+checksum = "e5eeca1e039f06bd1cb63daa2cb2f81877ea52b693e8d93955492194dde5e130"
 dependencies = [
  "crc",
  "thiserror",

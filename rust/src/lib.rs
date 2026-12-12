@@ -18,6 +18,10 @@ use pyo3::PyTypeInfo;
 /// How long a blocked `__next__` waits before it checks for Ctrl-C.
 const SIGNAL_POLL: Duration = Duration::from_millis(100);
 
+/// A device found by discovery: its route, then its name and serial when it
+/// gave them.
+type Discovered = (String, Option<String>, Option<String>);
+
 pyo3::create_exception!(
     twinleaf,
     SampleLossWarning,
@@ -427,7 +431,7 @@ impl PyTree {
         &self,
         py: Python<'_>,
         window_seconds: f64,
-    ) -> PyResult<Vec<(String, Option<String>, Option<String>)>> {
+    ) -> PyResult<Vec<Discovered>> {
         if !window_seconds.is_finite() || window_seconds < 0.0 {
             return Err(PyValueError::new_err(
                 "discovery window must be a non-negative finite number of seconds",
@@ -443,8 +447,8 @@ impl PyTree {
                 .iter()
                 .map(|route| {
                     (
-                        tree.submit(route.clone(), "dev.name", &[]),
-                        tree.submit(route.clone(), "dev.serial", &[]),
+                        tree.submit(*route, "dev.name", &[]),
+                        tree.submit(*route, "dev.serial", &[]),
                     )
                 })
                 .collect();
@@ -459,7 +463,7 @@ impl PyTree {
                 .zip(pending)
                 .map(|(route, (name, serial))| {
                     let serial = text(serial.wait()).or_else(|| {
-                        tree.metadata(route.clone())
+                        tree.metadata(*route)
                             .ok()
                             .map(|meta| meta.device().serial().trim().to_string())
                             .filter(|serial| !serial.is_empty())
@@ -510,7 +514,7 @@ impl PyDevice {
             Some(tree) => (tree.label.clone(), tree.connection.clone()),
             None => open_connection(py, root_url.map(|url| vec![url]))?,
         };
-        let device = connection.device(route.clone());
+        let device = connection.device(route);
         Ok(PyDevice { root, route, _connection: connection, device })
     }
 
@@ -590,7 +594,7 @@ impl PyDevice {
             .iter()
             .map(|spec| (spec.full_name.clone(), spec.meta.bits()))
             .collect();
-        Ok(PyList::new(py, list)?)
+        PyList::new(py, list)
     }
 
     fn _rpc_registry(&self, py: Python<'_>) -> PyResult<PyRegistry> {
